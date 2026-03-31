@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>БУКВИКО - Пълен Буквар</title>
+    <style>
+        :root { --red: #ff4757; --blue: #1e90ff; --yellow: #ffa502; --green: #2ed573; --dark: #2f3542; }
+        body { font-family: 'Arial Rounded MT Bold', sans-serif; background: #f1f2f6; text-align: center; margin: 0; padding: 10px; overflow-x: hidden; }
+        
+        .header { background: var(--blue); color: white; padding: 15px; border-radius: 0 0 35px 35px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .header h1 { margin: 0; font-size: 28px; letter-spacing: 2px; }
+
+        #word-builder { 
+            background: white; border: 5px solid var(--yellow); min-height: 110px; 
+            margin: 15px auto; width: 94%; border-radius: 30px; 
+            display: flex; align-items: center; justify-content: center; 
+            flex-wrap: wrap; gap: 10px; padding: 20px; box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        }
+
+        .letter-group { display: flex; flex-direction: column; align-items: center; gap: 5px; animation: pop 0.3s ease; }
+        .box { width: 55px; height: 55px; display: flex; align-items: center; justify-content: center; border-radius: 15px; font-size: 34px; font-weight: bold; color: white; box-shadow: 0 5px 0 rgba(0,0,0,0.1); }
+        .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid white; }
+        .red { background: var(--red); } .blue { background: var(--blue); }
+        .ghost-box { background: #e2e8f0; border: 3px dashed #cbd5e1; color: transparent; }
+
+        /* ГАЛЕРИЯ - Динамична */
+        .visual-support { background: white; padding: 15px; border-radius: 25px; margin: 10px auto; max-width: 850px; display: flex; overflow-x: auto; gap: 20px; border: 3px solid #eee; min-height: 120px; scroll-behavior: smooth; justify-content: center; }
+        .vis-item { cursor: pointer; min-width: 95px; text-align: center; border-radius: 15px; padding: 8px; transition: 0.2s; background: #fafafa; }
+        .vis-item:hover { transform: scale(1.1); background: #fff9e3; }
+        .vis-img { font-size: 48px; display: block; }
+        .vis-text { font-size: 11px; font-weight: bold; color: var(--dark); }
+
+        .modes { margin: 10px 0; display: flex; justify-content: center; gap: 10px; }
+        .btn-mode { background: white; border: 2px solid #ddd; padding: 10px 15px; border-radius: 15px; cursor: pointer; font-weight: bold; }
+        .btn-mode.active { background: var(--blue); color: white; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(85px, 1fr)); gap: 12px; padding: 15px; max-width: 850px; margin: 0 auto; }
+        .card { border-radius: 20px; padding: 15px; cursor: pointer; border: none; color: white; box-shadow: 0 5px 0 rgba(0,0,0,0.1); }
+        .vowel { background: var(--red); } .consonant { background: var(--blue); }
+        .card b { font-size: 28px; display: block; }
+        .tag { width: 100%; grid-column: 1 / -1; font-size: 14px; color: #64748b; text-align: left; padding: 5px; border-bottom: 3px solid var(--yellow); margin-top: 15px; font-weight: bold; }
+
+        #reward { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); font-size: 180px; z-index: 100; transition: 0.6s cubic-bezier(0.17, 0.89, 0.32, 1.49); pointer-events: none; }
+        #reward.show { transform: translate(-50%, -50%) scale(1); }
+    </style>
+</head>
+<body>
+
+    <div id="reward">⭐</div>
+
+    <div class="header">
+        <h1>🎈 БУКВИКО</h1>
+        <div style="font-size: 12px;">Нареди думите със звездичка!</div>
+    </div>
+    
+    <div id="word-builder">Кликни на буква или картинка...</div>
+    
+    <div style="margin: 10px;">
+        <button style="border:none; padding:10px 25px; border-radius:20px; background:var(--red); color:white; font-weight:bold; cursor:pointer;" onclick="clearAll()">ИЗТРИЙ 🗑️</button>
+    </div>
+
+    <div class="modes">
+        <button id="m-std" class="btn-mode active" onclick="setMode('std')">Стандартен ред</button>
+        <button id="m-edu" class="btn-mode" onclick="setMode('edu')">Учебен ред</button>
+    </div>
+
+    <div class="visual-support" id="gallery">
+        <p style="color:#ccc; padding-top:30px;">Избери буква, за да видиш всички нейни думи!</p>
+    </div>
+
+    <div class="grid" id="alph"></div>
+
+    <script>
+        const letters = [
+            {l:'А', t:'v', g:'ГЛАСНИ', words:[{w:'АГНЕ', p:'🐑'},{w:'АВТОБУС', p:'🚌'},{w:'АНАНАС', p:'🍍'},{w:'АПТЕКА', p:'⚕️'},{w:'АЗБУКА', p:'🔤'},{w:'АКУЛА', p:'🦈'},{w:'АКВАРИУМ', p:'🐠'}]},
+            {l:'Ъ', t:'v', g:'ГЛАСНИ', words:[{w:'ЪГЪЛ', p:'📐'},{w:'ВЪЛК', p:'🐺'},{w:'ГЪБА', p:'🍄'},{w:'ЗЪБ', p:'🦷'},{w:'ДЪЖД', p:'🌧️'},{w:'ПЪТ', p:'🛣️'},{w:'РЪКА', p:'🖐️'}]},
+            {l:'О', t:'v', g:'ГЛАСНИ', words:[{w:'ОКО', p:'👁️'},{w:'ОХЛЮВ', p:'🐌'},{w:'ОКТOПОД', p:'🐙'},{w:'ОВЦА', p:'🐑'},{w:'ОГЪН', p:'🔥'},{w:'ОСТРОВ', p:'🏝️'},{w:'ОЧИЛА', p:'👓'}]},
+            {l:'У', t:'v', g:'ГЛАСНИ', words:[{w:'УХО', p:'👂'},{w:'УЧИЛИЩЕ', p:'🏫'},{w:'УСТНИ', p:'👄'},{w:'УРОК', p:'📖'},{w:'УЧЕНИЦИ', p:'🧒'},{w:'УТРО', p:'🌅'},{w:'УЛИЦА', p:'🛣️'}]},
+            {l:'Е', t:'v', g:'ГЛАСНИ', words:[{w:'ЕЛЕН', p:'🦌'},{w:'ЕЛХА', p:'🎄'},{w:'ЕЗЕРО', p:'🏞️'},{w:'ЕЛЕК', p:'🎽'},{w:'ЕСЕН', p:'🍂'},{w:'ЕКРАН', p:'🖥️'},{w:'ЕХО', p:'🗣️'}]},
+            {l:'И', t:'v', g:'ГЛАСНИ', words:[{w:'ИГЛА', p:'🪡'},{w:'ИГРА', p:'🎮'},{w:'ИГРАЧКА', p:'🧸'},{w:'ИМЕ', p:'🏷️'},{w:'ИНДИАНЕЦ', p:'🪶'},{w:'ИЗГРЕВ', p:'🌅'},{w:'ИГЛУ', p:'🧊'}]},
+            {l:'М', t:'c', g:'СОНОРНИ', words:[{w:'МАМА', p:'👩'},{w:'МЕЧЕ', p:'🐻'},{w:'МИШКА', p:'🐭'},{w:'МОРЕ', p:'🌊'},{w:'МОЛИВ', p:'✏️'},{w:'МАСА', p:'🪑'},{w:'МЛЯКО', p:'🥛'}]},
+            {l:'Л', t:'c', g:'СОНОРНИ', words:[{w:'ЛЪВ', p:'🦁'},{w:'ЛУНА', p:'🌙'},{w:'ЛОДКА', p:'🛶'},{w:'ЛАМПА', p:'💡'},{w:'ЛИМОН', p:'🍋'},{w:'ЛЕГЛО', p:'🛏️'},{w:'ЛИСТ', p:'🍃'}]},
+            {l:'Н', t:'c', g:'СОНОРНИ', words:[{w:'НОС', p:'👃'},{w:'НЕБЕ', p:'☁️'},{w:'НОЖ', p:'🔪'},{w:'НОКТИ', p:'💅'},{w:'НOMЕР', p:'🔢'},{w:'НОЩ', p:'🌃'},{w:'НОЖИЦА', p:'✂️'}]},
+            {l:'Р', t:'c', g:'СОНОРНИ', words:[{w:'РИБА', p:'🐟'},{w:'РАКЕТА', p:'🚀'},{w:'РЪКА', p:'🖐️'},{w:'РАДИО', p:'📻'},{w:'РАНИЦА', p:'🎒'},{w:'РЕКА', p:'🏞️'},{w:'РОБОТ', p:'🤖'}]},
+            {l:'Й', t:'c', g:'СОНОРНИ', words:[{w:'ЙОГУРТ', p:'🥣'},{w:'ЙОД', p:'🧪'},{w:'ЙО-ЙО', p:'🪀'},{w:'ЙОГА', p:'🧘'},{w:'ЙОРДАН', p:'👱'},{w:'ЙОЗГЕ', p:'👩'}]},
+            {l:'Т', t:'c', g:'ПРЕГРАДНИ', words:[{w:'ТОРТА', p:'🎂'},{w:'ТИГЪР', p:'🐅'},{w:'ТЕЛЕФОН', p:'📱'},{w:'ТАВА', p:'🍳'},{w:'ТОРБА', p:'🛍️'},{w:'ТЕФТЕР', p:'📒'},{w:'ТРАКТОР', p:'🚜'}]},
+            {l:'Д', t:'c', g:'ПРЕГРАДНИ', words:[{w:'ДЪРВО', p:'🌳'},{w:'ДЪЖД', p:'🌧️'},{w:'ДОМ', p:'🏠'},{w:'ДЪГА', p:'🌈'},{w:'ДЕЛФИН', p:'🐬'},{w:'ДИВАН', p:'🛋️'},{w:'ДОМАТ', p:'🍅'}]},
+            {l:'С', t:'c', g:'ПРЕГРАДНИ', words:[{w:'СЛЪНЦЕ', p:'☀️'},{w:'СЛОН', p:'🐘'},{w:'САМОЛЕТ', p:'✈️'},{w:'СЪРЦЕ', p:'❤️'},{w:'СТОЛ', p:'🪑'},{w:'СИРЕНЕ', p:'🧀'},{w:'СНЯГ', p:'❄️'}]},
+            {l:'З', t:'c', g:'ПРЕГРАДНИ', words:[{w:'ЗЕБРА', p:'🦓'},{w:'ЗВЕЗДА', p:'⭐'},{w:'ЗЪБ', p:'🦷'},{w:'ЗИМА', p:'❄️'},{w:'ЗАЕК', p:'🐰'},{w:'ЗАМЪК', p:'🏰'},{w:'ЗМИЯ', p:'🐍'}]},
+            {l:'К', t:'c', g:'ПРЕГРАДНИ', words:[{w:'КОТКА', p:'🐱'},{w:'КНИГА', p:'📚'},{w:'КЛЮЧ', p:'🔑'},{w:'КОЛА', p:'🚗'},{w:'КЪЩА', p:'🏠'},{w:'КРАВА', p:'🐄'},{w:'КОРАБ', p:'🚢'}]},
+            {l:'Г', t:'c', g:'ПРЕГРАДНИ', words:[{w:'ГЪБА', p:'🍄'},{w:'ГЪЛЪБ', p:'🕊️'},{w:'ГОРА', p:'🌲'},{w:'ГРОЗДЕ', p:'🍇'},{w:'ГРЕБЕН', p:'🪮'},{w:'ГРАД', p:'🌆'},{w:'ГЪСКА', p:'🪿'}]},
+            {l:'П', t:'c', g:'ПРОХОДНИ', words:[{w:'ПИЛЕ', p:'🐥'},{w:'ПТИЦА', p:'🐦'},{w:'ПОДАРЪК', p:'🎁'},{w:'ПЕПЕРУДА', p:'🦋'},{w:'ПЪТ', p:'🛣️'},{w:'ПАЛМА', p:'🌴'},{w:'ПЕЧКА', p:'🍳'}]},
+            {l:'Б', t:'c', g:'ПРОХОДНИ', words:[{w:'БАЛОН', p:'🎈'},{w:'БАРАБАН', p:'🥁'},{w:'БАБА', p:'👵'},{w:'БАЩА', p:'👨'},{w:'БАНАН', p:'🍌'},{w:'БОНБОН', p:'🍬'},{w:'БЕБЕ', p:'👶'}]},
+            {l:'Ф', t:'c', g:'ПРОХОДНИ', words:[{w:'ФЕНЕР', p:'🔦'},{w:'ФАР', p:'🚨'},{w:'ФЛАГ', p:'🚩'},{w:'ФУТБОЛ', p:'⚽'},{w:'ФУРНА', p:'🍞'},{w:'ФИЛМ', p:'🎞️'},{w:'ФЛАМИНГО', p:'🦩'}]},
+            {l:'В', t:'c', g:'ПРОХОДНИ', words:[{w:'ВЛАК', p:'🚂'},{w:'ВОДА', p:'💧'},{w:'ВАЗА', p:'🏺'},{w:'ВЕЛИКАН', p:'👹'},{w:'ВРАБЧЕ', p:'🐦'},{w:'ВЪЛК', p:'🐺'},{w:'ВЯТЪР', p:'🌬️'}]},
+            {l:'Ш', t:'c', g:'ПРОХОДНИ', words:[{w:'ШАПКА', p:'🧢'},{w:'ШОКОЛАД', p:'🍫'},{w:'ШАЛ', p:'🧣'},{w:'ШИШАРКА', p:'🌲'},{w:'ШЕЙНА', p:'🛷'},{w:'ШИШЕ', p:'🍼'},{w:'ШКОЛА', p:'🏫'}]},
+            {l:'Ж', t:'c', g:'ПРОХОДНИ', words:[{w:'ЖАБА', p:'🐸'},{w:'ЖЕРАВ', p:'🏗️'},{w:'ЖЪЛТЪК', p:'🍳'},{w:'ЖИРАФ', p:'🦒'},{w:'ЖЪЛЪД', p:'🌰'},{w:'ЖИЛО', p:'🐝'},{w:'ЖЕТОН', p:'🪙'}]},
+            {l:'Ч', t:'c', g:'СЛОЖНИ', words:[{w:'ЧАЙ', p:'☕'},{w:'ЧАСОВНИК', p:'⌚'},{w:'ЧАНТА', p:'👜'},{w:'ЧАША', p:'🥛'},{w:'ЧЕРЕША', p:'🍒'},{w:'ЧЕРВЕЙ', p:'🪱'},{w:'ЧУК', p:'🔨'}]},
+            {l:'Х', t:'c', g:'СЛОЖНИ', words:[{w:'ХЛЯБ', p:'🍞'},{w:'ХОРО', p:'💃'},{w:'ХЛАДИЛНИК', p:'🧊'},{w:'ХИПОПОТАМ', p:'🦛'},{w:'ХЪЛМ', p:'⛰️'},{w:'ХАРТИЯ', p:'📄'},{w:'ХИМИКАЛ', p:'🖊️'}]},
+            {l:'Ц', t:'c', g:'СЛОЖНИ', words:[{w:'ЦВЕТЕ', p:'🌸'},{w:'ЦАР', p:'👑'},{w:'ЦЪРКВА', p:'⛪'},{w:'ЦИРК', p:'🎪'},{w:'ЦВЕТОВЕ', p:'🎨'},{w:'ЦАРИЦА', p:'👸'},{w:'ЦИГУЛКА', p:'🎻'}]},
+            {l:'Щ', t:'c', g:'СЛОЖНИ', words:[{w:'ЩЪРКЕЛ', p:'🦢'},{w:'ЩИТ', p:'🛡️'},{w:'ЩИПКА', p:'📎'},{w:'ЩАСТИЕ', p:'😊'},{w:'ЩЕПСЕЛ', p:'🔌'},{w:'ЩАНД', p:'🏪'},{w:'ЩУРЕЦ', p:'🦗'}]},
+            {l:'Ь', t:'c', g:'СЛОЖНИ', words:[{w:'ФРИЗЬОР', p:'✂️'},{w:'ШОФЬОР', p:'🚕'},{w:'МИНЬОР', p:'👷'},{w:'АКТЬОР', p:'🎭'},{w:'БОКСЬОР', p:'🥊'},{w:'СИНЬО', p:'🔵'},{w:'КОЛЬО', p:'👨'}]},
+            {l:'Ю', t:'c', g:'СЛОЖНИ', words:[{w:'ЮТИЯ', p:'🔌'},{w:'ЮНАК', p:'💪'},{w:'ЮГ', p:'🏝️'},{w:'ЮЛИ', p:'☀️'},{w:'ЮНИ', p:'🌿'},{w:'ЮФКА', p:'🍜'}]},
+            {l:'Я', t:'c', g:'СЛОЖНИ', words:[{w:'ЯБЪЛКА', p:'🍎'},{w:'ЯГОДА', p:'🍓'},{w:'ЯЙЦЕ', p:'🥚'},{w:'ЯКЕ', p:'🧥'},{w:'ЯМА', p:'🕳️'},{w:'ЯХТА', p:'🛥️'},{w:'ЯТО', p:'🐦'}]}
+        ];
+
+        let currentWord = [];
+        let targetWord = "";
+        let mode = 'std';
+        const speech = window.speechSynthesis;
+
+        function renderAlph() {
+            const grid = document.getElementById('alph');
+            grid.innerHTML = "";
+            let list = [...letters];
+            if(mode === 'std') list.sort((a,b) => a.l.localeCompare(b.l, 'bg'));
+            
+            let lastG = "";
+            list.forEach(x => {
+                if(mode === 'edu' && x.g !== lastG) {
+                    const t = document.createElement('div'); t.className = 'tag'; t.innerText = x.g;
+                    grid.appendChild(t); lastG = x.g;
+                }
+                const c = document.createElement('button');
+                c.className = `card ${x.t === 'v' ? 'vowel' : 'consonant'}`;
+                c.innerHTML = `<b>${x.l}${x.l.toLowerCase()}</b>`;
+                c.onclick = () => { 
+                    addLetter(x); 
+                    speak(x.l); 
+                    filterGallery(x); // Филтрираме галерията при натискане
+                };
+                grid.appendChild(c);
+            });
+        }
+
+        // НОВА ФУНКЦИЯ: Показва всички думи за избраната буква
+        function filterGallery(letterObj) {
+            const gal = document.getElementById('gallery');
+            gal.innerHTML = "";
+            letterObj.words.forEach(wordObj => {
+                const d = document.createElement('div');
+                d.className = 'vis-item';
+                d.onclick = () => setTask(wordObj.w);
+                d.innerHTML = `<span class="vis-img">${wordObj.p}</span><span class="vis-text">${wordObj.w}</span>`;
+                gal.appendChild(d);
+            });
+            gal.scrollLeft = 0;
+        }
+
+        function setTask(w) {
+            targetWord = w.toUpperCase();
+            currentWord = [];
+            speak("Нареди думата " + w);
+            updateDisplay();
+        }
+
+        function addLetter(x) {
+            currentWord.push(x);
+            updateDisplay();
+            checkSuccess();
+        }
+
+        function updateDisplay() {
+            const b = document.getElementById('word-builder');
+            b.innerHTML = "";
+            let len = targetWord ? targetWord.length : currentWord.length;
+            for(let i=0; i<len; i++) {
+                const g = document.createElement('div'); g.className = "letter-group";
+                if(currentWord[i]) {
+                    const box = document.createElement('div');
+                    box.className = `box ${currentWord[i].t === 'v' ? 'red' : 'blue'}`;
+                    box.innerText = currentWord[i].l;
+                    const dot = document.createElement('div');
+                    dot.className = `dot ${currentWord[i].t === 'v' ? 'red' : 'blue'}`;
+                    g.appendChild(box); g.appendChild(dot);
+                } else if(targetWord) {
+                    const ghost = document.createElement('div');
+                    ghost.className = "box ghost-box";
+                    g.appendChild(ghost);
+                }
+                b.appendChild(g);
+            }
+        }
+
+        function checkSuccess() {
+            let typed = currentWord.map(x => x.l).join("");
+            if(typed === targetWord && targetWord !== "") {
+                setTimeout(() => {
+                    showStar();
+                    speak("Браво! Ти нареди думата!");
+                    targetWord = "";
+                }, 300);
+            }
+        }
+
+        function showStar() {
+            const s = document.getElementById('reward');
+            s.classList.add('show');
+            setTimeout(() => s.classList.remove('show'), 2000);
+        }
+
+        function speak(t) {
+            const u = new SpeechSynthesisUtterance(t);
+            u.lang = 'bg-BG'; u.rate = 0.7; speech.speak(u);
+        }
+
+        function clearAll() { currentWord = []; targetWord = ""; updateDisplay(); }
+        
+        function setMode(m) {
+            mode = m;
+            document.getElementById('m-std').classList.toggle('active', m==='std');
+            document.getElementById('m-edu').classList.toggle('active', m==='edu');
+            renderAlph();
+        }
+
+        setMode('std');
+    </script>
+</body>
+</html>
